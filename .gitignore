@@ -1,0 +1,20 @@
+# Candidate documents and generated personal data
+*.pdf
+data/candidate_docs/
+data/candidate_profile_draft.json
+data/candidate_profile_state.json
+data/jobs.db
+user_profile/candidate_profile.yaml
+profile/candidate_profile.yaml
+tmp/
+*.log
+.env
+.env.*
+!.env.example
+*.token
+*.token.json
+
+# Python caches
+__pycache__/
+*.py[cod]
+.pytest_cache/

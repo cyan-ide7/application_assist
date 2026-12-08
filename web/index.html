@@ -1,0 +1,948 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Career Search & Application Assistant</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              50: '#f0fdf4',
+              500: '#22c55e',
+              600: '#16a34a',
+              700: '#15803d',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+    body { font-family: 'Inter', sans-serif; }
+    .custom-scrollbar::-webkit-scrollbar { width: 6px; height: 6px; }
+    .custom-scrollbar::-webkit-scrollbar-track { background: #1e293b; }
+    .custom-scrollbar::-webkit-scrollbar-thumb { background: #475569; border-radius: 4px; }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col">
+
+  <!-- Header -->
+  <header class="border-b border-slate-800 bg-slate-900/80 backdrop-blur sticky top-0 z-40 px-6 py-4 flex items-center justify-between">
+    <div class="flex items-center space-x-3">
+      <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-emerald-500 to-teal-400 flex items-center justify-center text-slate-950 font-bold shadow-lg shadow-emerald-500/20">
+        <i data-lucide="sparkles" class="w-5 h-5"></i>
+      </div>
+      <div>
+        <h1 class="text-lg font-bold text-white tracking-tight flex items-center gap-2">
+          Career Search & Application Assistant
+        </h1>
+        <p class="text-xs text-slate-400">Discover roles worldwide • Prepare and review each application before you submit</p>
+      </div>
+    </div>
+    
+    <!-- Candidate Info Badge -->
+    <div class="flex items-center space-x-4">
+      <div id="headerCandidateBadge" class="hidden sm:flex items-center space-x-2 bg-slate-800/80 border border-slate-700 px-3 py-1.5 rounded-lg text-xs">
+        <i data-lucide="user-check" class="w-4 h-4 text-emerald-400"></i>
+        <span id="headerCandidateName" class="font-medium text-slate-200">Loading Profile...</span>
+      </div>
+      <button onclick="switchTab('profile')" class="text-xs bg-slate-800 hover:bg-slate-700 text-slate-300 px-3 py-1.5 rounded-lg border border-slate-700 transition flex items-center gap-1.5">
+        <i data-lucide="settings-2" class="w-3.5 h-3.5"></i> Settings
+      </button>
+    </div>
+  </header>
+
+  <!-- Navigation Tabs -->
+  <nav class="bg-slate-900 border-b border-slate-800 px-6">
+    <div class="flex space-x-8 max-w-7xl mx-auto">
+      <button onclick="switchTab('search')" id="tabBtn-search" class="tab-btn py-3.5 text-sm font-medium border-b-2 border-emerald-500 text-emerald-400 flex items-center gap-2">
+        <i data-lucide="search" class="w-4 h-4"></i> 1. Find jobs
+      </button>
+      <button onclick="switchTab('applier')" id="tabBtn-applier" class="tab-btn py-3.5 text-sm font-medium border-b-2 border-transparent text-slate-400 hover:text-slate-200 flex items-center gap-2">
+        <i data-lucide="clipboard-check" class="w-4 h-4"></i> 2. Prepare & review applications
+        <span id="selectedJobsCountBadge" class="hidden text-xs bg-emerald-500/20 text-emerald-400 px-1.5 py-0.2 rounded-full font-bold">0</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- Main Container -->
+  <main class="flex-1 max-w-7xl w-full mx-auto p-6">
+
+    <!-- ==================== TAB 1: PROFILE & RESUME ==================== -->
+    <section id="tab-profile" class="space-y-6 hidden">
+      
+      <div id="profileDraftPanel" class="bg-amber-950/40 border border-amber-700/60 rounded-2xl p-6 space-y-4">
+        <div>
+          <h2 class="text-base font-semibold text-amber-200">Imported profile draft — review required</h2>
+          <p id="profileDraftStatus" class="text-sm text-amber-100/80 mt-1">Loading the resume and cover letter facts…</p>
+        </div>
+        <div id="profileDraftContent" class="grid grid-cols-1 lg:grid-cols-2 gap-4 text-sm"></div>
+        <div id="profileDraftNotes" class="text-sm text-amber-100/90 space-y-1"></div>
+        <label class="flex items-start gap-3 text-sm text-slate-200">
+          <input id="profileDraftReviewed" type="checkbox" class="mt-1 accent-emerald-500" onchange="setDraftReviewEnabled()" />
+          <span>I reviewed the imported facts and notes, and want to load this draft into the profile editor. Unknown screening answers will remain unconfirmed.</span>
+        </label>
+        <button id="loadDraftButton" onclick="useImportedProfileDraft()" disabled class="bg-emerald-600 disabled:bg-slate-700 disabled:text-slate-400 hover:bg-emerald-500 text-slate-950 font-semibold px-4 py-2.5 rounded-xl text-sm">Load reviewed draft into editor</button>
+      </div>
+
+      <!-- Top Banner: Upload PDF -->
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 relative overflow-hidden shadow-sm">
+        <div class="flex flex-col md:flex-row items-center justify-between gap-6">
+          <div class="space-y-1">
+            <h2 class="text-base font-semibold text-white flex items-center gap-2">
+              <i data-lucide="upload-cloud" class="w-5 h-5 text-emerald-400"></i>
+              Extract Profile Truth From PDF Resume
+            </h2>
+            <p class="text-xs text-slate-400 max-w-xl">
+              Keep a resume PDF ready for application forms. Your verified profile below stays the source of truth; uploading a PDF will not silently replace it with guessed details.
+            </p>
+          </div>
+          <div class="flex items-center gap-3 w-full md:w-auto">
+            <input type="file" id="pdfFileInput" accept=".pdf" class="hidden" onchange="handlePdfUpload(event)" />
+            <button onclick="document.getElementById('pdfFileInput').click()" class="w-full md:w-auto bg-emerald-600 hover:bg-emerald-500 text-slate-950 font-semibold px-4 py-2.5 rounded-xl text-sm transition flex items-center justify-center gap-2 shadow-lg shadow-emerald-500/10">
+              <i data-lucide="file-up" class="w-4 h-4"></i>
+              <span>Upload PDF Resume</span>
+            </button>
+            <button onclick="loadDefaultProfile()" class="w-full md:w-auto bg-slate-800 hover:bg-slate-700 text-slate-300 font-medium px-4 py-2.5 rounded-xl text-sm border border-slate-700 transition flex items-center justify-center gap-2">
+              <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+              <span>Reload Saved</span>
+            </button>
+          </div>
+        </div>
+        <div id="uploadStatusMsg" class="mt-3 text-xs text-emerald-400 hidden"></div>
+      </div>
+
+      <!-- Profile Form Grid -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        
+        <!-- Left: Personal & Contact Details -->
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
+          <h3 class="text-sm font-semibold text-slate-200 flex items-center gap-2 border-b border-slate-800 pb-3">
+            <i data-lucide="user" class="w-4 h-4 text-emerald-400"></i> Personal & Links
+          </h3>
+
+          <div class="space-y-3">
+            <div>
+              <label class="text-xs text-slate-400 block mb-1 font-medium">Full Name</label>
+              <input type="text" id="profileFullName" class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-sm text-slate-100 focus:border-emerald-500 focus:outline-none" />
+            </div>
+            <div>
+              <label class="text-xs text-slate-400 block mb-1 font-medium">Email Address</label>
+              <input type="email" id="profileEmail" class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-sm text-slate-100 focus:border-emerald-500 focus:outline-none" />
+            </div>
+            <div>
+              <label class="text-xs text-slate-400 block mb-1 font-medium">Phone Number</label>
+              <input type="text" id="profilePhone" class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-sm text-slate-100 focus:border-emerald-500 focus:outline-none" />
+            </div>
+            <div>
+              <label class="text-xs text-slate-400 block mb-1 font-medium">Current Location</label>
+              <input type="text" id="profileLocation" class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-sm text-slate-100 focus:border-emerald-500 focus:outline-none" />
+            </div>
+            <div>
+              <label class="text-xs text-slate-400 block mb-1 font-medium">GitHub URL</label>
+              <input type="text" id="profileGithub" class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-sm text-slate-100 focus:border-emerald-500 focus:outline-none" />
+            </div>
+            <div>
+              <label class="text-xs text-slate-400 block mb-1 font-medium">LinkedIn URL</label>
+              <input type="text" id="profileLinkedin" class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-sm text-slate-100 focus:border-emerald-500 focus:outline-none" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Center & Right: Skills, Experience, Pre-Screening -->
+        <div class="lg:col-span-2 space-y-6">
+          
+          <!-- Skills & Summary -->
+          <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
+            <h3 class="text-sm font-semibold text-slate-200 flex items-center gap-2 border-b border-slate-800 pb-3">
+              <i data-lucide="cpu" class="w-4 h-4 text-emerald-400"></i> Core Skills & Summary
+            </h3>
+            <div class="space-y-3">
+              <div>
+                <label class="text-xs text-slate-400 block mb-1 font-medium">Professional Summary</label>
+                <textarea id="profileSummary" rows="3" class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-sm text-slate-100 focus:border-emerald-500 focus:outline-none"></textarea>
+              </div>
+              <div>
+                <label class="text-xs text-slate-400 block mb-1 font-medium">Verified Core Skills (comma-separated)</label>
+                <input type="text" id="profileCoreSkills" class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-sm text-slate-100 focus:border-emerald-500 focus:outline-none" />
+              </div>
+            </div>
+          </div>
+
+          <!-- Pre-screening Answers (Truth Store) -->
+          <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
+            <h3 class="text-sm font-semibold text-slate-200 flex items-center gap-2 border-b border-slate-800 pb-3">
+              <i data-lucide="shield-check" class="w-4 h-4 text-emerald-400"></i> Work Auth & Pre-screening Truth
+            </h3>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <label class="text-xs text-slate-400 block mb-1 font-medium">Work Authorization Status</label>
+                <input type="text" id="profileWorkAuth" class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-sm text-slate-100 focus:border-emerald-500 focus:outline-none" />
+              </div>
+              <div>
+                <label class="text-xs text-slate-400 block mb-1 font-medium">Notice Period (Weeks)</label>
+                <input type="number" id="profileNoticePeriod" class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-sm text-slate-100 focus:border-emerald-500 focus:outline-none" />
+              </div>
+            </div>
+          </div>
+
+          <!-- Save Button -->
+          <div class="flex justify-end">
+            <button onclick="saveProfile()" class="bg-emerald-600 hover:bg-emerald-500 text-slate-950 font-bold px-6 py-2.5 rounded-xl text-sm transition flex items-center gap-2 shadow-lg shadow-emerald-500/20">
+              <i data-lucide="check" class="w-4 h-4"></i> Save Candidate Truth Store
+            </button>
+          </div>
+
+        </div>
+
+      </div>
+
+    </section>
+
+    <!-- ==================== TAB 2: JOB SEARCH & MATCHES ==================== -->
+    <section id="tab-search" class="space-y-6">
+      
+      <!-- Filters Form -->
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-sm">
+        <h2 class="text-base font-semibold text-white mb-4 flex items-center gap-2">
+          <i data-lucide="filter" class="w-5 h-5 text-emerald-400"></i> Job Search & Aggregation Filters
+        </h2>
+        <div class="grid grid-cols-1 md:grid-cols-5 gap-4 items-end">
+          <div>
+            <label class="text-xs text-slate-400 block mb-1 font-medium">Target Role / Keywords</label>
+            <input type="text" id="searchQuery" value="Robotics Software Engineer" placeholder="e.g. Embedded, Backend, Robotics" class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-sm text-slate-100 focus:border-emerald-500 focus:outline-none" />
+          </div>
+          <div>
+            <label class="text-xs text-slate-400 block mb-1 font-medium">Location</label>
+            <input type="text" id="searchLocation" value="Bengaluru, India" placeholder="Bengaluru, Mumbai, London, Remote..." class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-sm text-slate-100 focus:border-emerald-500 focus:outline-none" />
+          </div>
+          <div>
+            <label class="text-xs text-slate-400 block mb-1 font-medium">Indeed Country</label>
+            <select id="searchIndeedCountry" class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-sm text-slate-100 focus:border-emerald-500 focus:outline-none">
+              <option value="India" selected>India</option>
+              <option value="USA">United States</option>
+              <option value="United Kingdom">United Kingdom</option>
+              <option value="Canada">Canada</option>
+              <option value="Germany">Germany</option>
+              <option value="Australia">Australia</option>
+            </select>
+          </div>
+          <div>
+            <label class="text-xs text-slate-400 block mb-1 font-medium">Max Postings</label>
+            <input type="number" id="searchLimit" value="10" min="1" max="50" class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-sm text-slate-100 focus:border-emerald-500 focus:outline-none" />
+          </div>
+          <div class="flex items-center gap-3">
+            <button onclick="executeJobSearch()" id="searchSubmitBtn" class="flex-1 bg-emerald-600 hover:bg-emerald-500 text-slate-950 font-bold px-4 py-2.5 rounded-xl text-sm transition flex items-center justify-center gap-2 shadow-lg shadow-emerald-500/10">
+              <i data-lucide="search" class="w-4 h-4"></i> Search Jobs
+            </button>
+            <button onclick="toggleSelectAllJobs()" class="bg-slate-800 hover:bg-slate-700 text-slate-300 font-medium px-3 py-2.5 rounded-xl text-sm border border-slate-700 transition" title="Select / Deselect All">
+              <i data-lucide="check-square" class="w-4 h-4"></i>
+            </button>
+          </div>
+        </div>
+
+        <div class="mt-4 flex flex-wrap items-center gap-6 text-xs text-slate-400 border-t border-slate-800/80 pt-3">
+          <label class="flex items-center gap-2 cursor-pointer">
+            <input type="checkbox" id="searchRemoteOnly" class="rounded bg-slate-950 border-slate-800 text-emerald-500 focus:ring-0" />
+            <span>Remote Only</span>
+          </label>
+          <label class="flex items-center gap-2 cursor-pointer">
+            <input type="checkbox" id="searchFastMock" class="rounded bg-slate-950 border-slate-800 text-emerald-500 focus:ring-0" />
+            <span>Fast Sample Data (Offline / Testing)</span>
+          </label>
+          <div class="ml-auto text-slate-400">
+            Min Score Filter: <span id="minScoreDisplay" class="text-emerald-400 font-bold">50%</span>
+            <input type="range" id="minScoreSlider" min="0" max="100" value="50" oninput="filterJobsByScore(this.value)" class="ml-2 align-middle accent-emerald-500" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Jobs Table -->
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden shadow-sm">
+        <div class="p-4 border-b border-slate-800 flex items-center justify-between">
+          <div class="flex items-center gap-2">
+            <h3 class="text-sm font-semibold text-slate-200">Scraped Job Postings & Match Scores</h3>
+            <span id="jobsCountBadge" class="text-xs bg-slate-800 text-slate-400 px-2 py-0.5 rounded-full font-medium">0 Jobs</span>
+          </div>
+          <button onclick="proceedToApplyTab()" class="bg-emerald-600 hover:bg-emerald-500 text-slate-950 font-bold px-4 py-1.5 rounded-lg text-xs transition flex items-center gap-1.5 shadow-md shadow-emerald-500/10">
+            <span>Apply to Selected</span>
+            <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+          </button>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-sm text-slate-300">
+            <thead class="bg-slate-950/60 text-xs text-slate-400 uppercase border-b border-slate-800">
+              <tr>
+                <th class="p-4 w-10">Select</th>
+                <th class="p-4">Role & Company</th>
+                <th class="p-4">Location</th>
+                <th class="p-4">Fit Score</th>
+                <th class="p-4">Skill Match / Gaps</th>
+                <th class="p-4 text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="jobsTableBody" class="divide-y divide-slate-800">
+              <tr>
+                <td colspan="6" class="p-8 text-center text-slate-500 text-sm">
+                  No jobs loaded yet. Enter filters and click <strong class="text-slate-400">"Search Jobs"</strong> above.
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- ==================== TAB 3: LIVE AUTO-APPLIER ==================== -->
+    <section id="tab-applier" class="space-y-6 hidden">
+      
+      <!-- Top Action Bar -->
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-sm flex flex-col md:flex-row items-center justify-between gap-4">
+        <div>
+          <h2 class="text-base font-semibold text-white flex items-center gap-2">
+            <i data-lucide="play-circle" class="w-5 h-5 text-emerald-400"></i> Real-Time Application Submission
+          </h2>
+          <p class="text-xs text-slate-400 mt-1">
+            The assistant opens the application in a visible browser, fills known details, and pauses. Review every answer and submit yourself. It never clicks Apply for you.
+          </p>
+        </div>
+        <div class="flex items-center gap-3 w-full md:w-auto">
+          <button onclick="startAutoApplyBatch()" id="startApplyBtn" class="w-full md:w-auto bg-emerald-600 hover:bg-emerald-500 text-slate-950 font-bold px-6 py-3 rounded-xl text-sm transition flex items-center justify-center gap-2 shadow-lg shadow-emerald-500/20">
+            <i data-lucide="play" class="w-4 h-4"></i> Prepare selected applications (<span id="btnSelectedCount">0</span>)
+          </button>
+        </div>
+      </div>
+
+      <!-- Main Applier Dashboard Grid -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        
+        <!-- Left: Selected Jobs Queue -->
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
+          <h3 class="text-sm font-semibold text-slate-200 flex items-center justify-between border-b border-slate-800 pb-3">
+            <span class="flex items-center gap-2"><i data-lucide="list-ordered" class="w-4 h-4 text-emerald-400"></i> Active Application Queue</span>
+            <span id="queueCountBadge" class="text-xs bg-slate-800 text-slate-400 px-2 py-0.5 rounded-full">0 queued</span>
+          </h3>
+
+          <div id="applicationQueueList" class="space-y-3 max-h-96 overflow-y-auto custom-scrollbar">
+            <div class="text-xs text-slate-500 text-center py-6">
+              No jobs selected yet. Go to <button onclick="switchTab('search')" class="text-emerald-400 underline">Search & Matches</button> and pick roles to apply.
+            </div>
+          </div>
+        </div>
+
+        <!-- Right: Live Real-Time Console Log -->
+        <div class="lg:col-span-2 bg-slate-900 border border-slate-800 rounded-2xl p-5 flex flex-col space-y-3">
+          <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+            <h3 class="text-sm font-semibold text-slate-200 flex items-center gap-2">
+              <i data-lucide="terminal" class="w-4 h-4 text-emerald-400"></i> Live Execution Terminal
+            </h3>
+            <div class="flex items-center gap-2">
+              <span id="wsStatusBadge" class="text-xs px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">Connected</span>
+              <button onclick="clearConsoleLogs()" class="text-xs text-slate-400 hover:text-slate-200 p-1">Clear</button>
+            </div>
+          </div>
+
+          <!-- Console Output Box -->
+          <div id="consoleLogBox" class="bg-slate-950 border border-slate-800/80 rounded-xl p-4 font-mono text-xs text-slate-300 h-96 overflow-y-auto custom-scrollbar space-y-2">
+            <div class="text-slate-500">// Select roles, prepare forms, review every field, and submit manually in the browser.</div>
+          </div>
+        </div>
+
+      </div>
+
+    </section>
+
+  </main>
+
+  <!-- ==================== MODAL: ZERO-HALLUCINATION QUESTION PROMPT ==================== -->
+  <div id="questionPromptModal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+    <div class="bg-slate-900 border border-emerald-500/30 rounded-2xl max-w-lg w-full p-6 shadow-2xl space-y-4">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-400">
+          <i data-lucide="help-circle" class="w-6 h-6"></i>
+        </div>
+        <div>
+          <h3 class="text-base font-bold text-white" id="promptModalTitle">Candidate Clarification Required</h3>
+          <p class="text-xs text-slate-400" id="promptModalDescription">The portal requires information not found in your profile.</p>
+        </div>
+      </div>
+
+      <div class="bg-slate-950 border border-slate-800 rounded-xl p-3 text-sm text-slate-200 space-y-1">
+        <div class="text-xs text-slate-500 font-mono break-all" id="promptFieldContext">Field ID / Context</div>
+        <div class="font-semibold text-emerald-400" id="promptFieldQuestion">Question prompt here...</div>
+      </div>
+
+      <div>
+        <label class="text-xs text-slate-400 block mb-1 font-medium" id="promptAnswerLabel">Your answer will be saved for future applications:</label>
+        <textarea id="promptUserAnswerInput" rows="3" class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-sm text-slate-100 focus:border-emerald-500 focus:outline-none" placeholder="Type your answer accurately..."></textarea>
+      </div>
+
+      <div class="flex justify-end gap-3 pt-2">
+        <button onclick="submitUserAnswer()" class="bg-emerald-600 hover:bg-emerald-500 text-slate-950 font-bold px-5 py-2.5 rounded-xl text-sm transition flex items-center gap-2">
+          <i data-lucide="check" class="w-4 h-4"></i> <span id="promptSubmitLabel">Submit Answer & Continue</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: TAILORED COVER LETTER & HIGHLIGHTS PREVIEW ==================== -->
+  <div id="tailorPreviewModal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+    <div class="bg-slate-900 border border-slate-800 rounded-2xl max-w-2xl w-full p-6 shadow-2xl space-y-4 max-h-[90vh] flex flex-col">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+        <div>
+          <h3 class="text-base font-bold text-white" id="tailorModalTitle">Tailored Application Package</h3>
+          <p class="text-xs text-slate-400" id="tailorModalSubtitle">Grounded in candidate truth store</p>
+        </div>
+        <button onclick="closeTailorModal()" class="text-slate-400 hover:text-slate-200 p-1">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="overflow-y-auto custom-scrollbar flex-1 space-y-4 pr-1">
+        <div>
+          <h4 class="text-xs font-semibold text-emerald-400 uppercase tracking-wider mb-2">Selected Resume Highlights</h4>
+          <pre id="tailorModalHighlights" class="bg-slate-950 border border-slate-800 rounded-xl p-3 text-xs text-slate-300 font-mono whitespace-pre-wrap"></pre>
+        </div>
+        <div>
+          <h4 class="text-xs font-semibold text-emerald-400 uppercase tracking-wider mb-2">Tailored Cover Letter</h4>
+          <pre id="tailorModalCoverLetter" class="bg-slate-950 border border-slate-800 rounded-xl p-4 text-xs text-slate-300 font-mono whitespace-pre-wrap leading-relaxed"></pre>
+        </div>
+      </div>
+
+      <div class="flex justify-end pt-2 border-t border-slate-800">
+        <button onclick="closeTailorModal()" class="bg-slate-800 hover:bg-slate-700 text-slate-200 font-medium px-4 py-2 rounded-xl text-xs">
+          Close Preview
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Script Logic -->
+  <script>
+    // State variables
+    let currentProfile = null;
+    let allJobs = [];
+    let selectedJobIds = new Set();
+    let ws = null;
+    let profileDraftBundle = null;
+    let profileReviewState = { needs_review: false, reviewed: false };
+    let activeQuestionId = null;
+    let activePromptSavesAnswer = true;
+
+    // Initialize App
+    document.addEventListener("DOMContentLoaded", async () => {
+      lucide.createIcons();
+      initWebSocket();
+      await loadDefaultProfile();
+      await loadProfileDraft();
+      if (profileReviewState.needs_review) {
+        switchTab("profile");
+        renderJobsTable([]);
+      } else {
+        await fetchJobs();
+      }
+    });
+
+    // WebSocket Initialization
+    function initWebSocket() {
+      const loc = window.location;
+      const wsUrl = (loc.protocol === "https:" ? "wss://" : "ws://") + loc.host + "/ws/apply";
+      
+      try {
+        ws = new WebSocket(wsUrl);
+        ws.onopen = () => {
+          document.getElementById("wsStatusBadge").innerText = "Connected";
+          document.getElementById("wsStatusBadge").className = "text-xs px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20";
+        };
+        ws.onmessage = (event) => {
+          const data = JSON.parse(event.data);
+          handleWebSocketMessage(data);
+        };
+        ws.onclose = () => {
+          document.getElementById("wsStatusBadge").innerText = "Disconnected (Retrying...)";
+          document.getElementById("wsStatusBadge").className = "text-xs px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-400 border border-amber-500/20";
+          setTimeout(initWebSocket, 3000);
+        };
+      } catch (e) {
+        console.error("WS Init Error:", e);
+      }
+    }
+
+    function handleWebSocketMessage(data) {
+      if (data.type === "LOG") {
+        appendConsoleLog(data.message, data.level, data.timestamp);
+      } else if (data.type === "PROMPT_USER") {
+        activeQuestionId = data.question_id;
+        activePromptSavesAnswer = data.save_answer !== false;
+        const promptType = data.prompt_type || "question";
+        const promptCopy = {
+          signup: ["Portal Signup", "Set your portal password and submit signup in the visible browser. Passwords are never saved.", "Enter done after submitting signup:"],
+          verification: ["Portal Email Verification", "Review the verification details and complete the step in the visible browser. Codes are not saved.", "Enter done after verification:"],
+          review: ["Review Application", "The application is not submitted automatically. Review the visible form and decide whether to submit.", "Enter submitted after clicking Apply/Submit, or reviewed to leave it unsubmitted:"],
+          question: ["Candidate Clarification Required", "The portal requires information not found in your profile.", "Your answer will be saved for future applications:"]
+        }[promptType] || ["Candidate Clarification Required", "The portal requires information not found in your profile.", "Your answer will be saved for future applications:"];
+        document.getElementById("promptModalTitle").innerText = promptCopy[0];
+        document.getElementById("promptModalDescription").innerText = promptCopy[1];
+        document.getElementById("promptAnswerLabel").innerText = promptCopy[2];
+        document.getElementById("promptSubmitLabel").innerText = activePromptSavesAnswer ? "Submit Answer & Continue" : "Continue";
+        document.getElementById("promptFieldContext").innerText = data.context_hint || "Application Form Field";
+        document.getElementById("promptFieldQuestion").innerText = data.field_name || "Please provide your answer:";
+        document.getElementById("promptUserAnswerInput").value = promptType === "review" ? "reviewed" : "";
+        document.getElementById("questionPromptModal").classList.remove("hidden");
+      } else if (data.type === "JOB_STATUS_UPDATE") {
+        updateQueueItemStatus(data.job_id, data.status);
+      }
+    }
+
+    function appendConsoleLog(message, level = "info", time = null) {
+      const box = document.getElementById("consoleLogBox");
+      const timestamp = time || new Date().toLocaleTimeString();
+      let colorClass = "text-slate-300";
+      if (level === "success") colorClass = "text-emerald-400";
+      if (level === "warning") colorClass = "text-amber-400";
+      if (level === "error") colorClass = "text-red-400";
+
+      const line = document.createElement("div");
+      line.className = "flex items-start gap-2";
+      line.innerHTML = `<span class="text-slate-600 select-none">[${timestamp}]</span> <span class="${colorClass}">${escapeHtml(message)}</span>`;
+      box.appendChild(line);
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function clearConsoleLogs() {
+      document.getElementById("consoleLogBox").innerHTML = "";
+    }
+
+    function submitUserAnswer() {
+      const answer = document.getElementById("promptUserAnswerInput").value;
+      if (!answer.trim()) {
+        alert("Please enter an answer to proceed.");
+        return;
+      }
+      if (ws && activeQuestionId) {
+        ws.send(JSON.stringify({
+          type: "ANSWER_USER",
+          question_id: activeQuestionId,
+          answer: answer.trim()
+        }));
+      }
+      document.getElementById("questionPromptModal").classList.add("hidden");
+      activeQuestionId = null;
+    }
+
+    // Tabs Switcher
+    function switchTab(tabName) {
+      ['profile', 'search', 'applier'].forEach(t => {
+        document.getElementById(`tab-${t}`).classList.add("hidden");
+        const btn = document.getElementById(`tabBtn-${t}`);
+        if (btn) btn.className = "tab-btn py-3.5 text-sm font-medium border-b-2 border-transparent text-slate-400 hover:text-slate-200 flex items-center gap-2";
+      });
+
+      document.getElementById(`tab-${tabName}`).classList.remove("hidden");
+      const activeBtn = document.getElementById(`tabBtn-${tabName}`);
+      if (activeBtn) activeBtn.className = "tab-btn py-3.5 text-sm font-medium border-b-2 border-emerald-500 text-emerald-400 flex items-center gap-2";
+      lucide.createIcons();
+    }
+
+    // Load Default Profile
+    async function loadDefaultProfile() {
+      try {
+        const res = await fetch("/api/profile");
+        if (res.ok) {
+          currentProfile = await res.json();
+          renderProfileForm(currentProfile);
+        }
+      } catch (e) {
+        console.error("Failed to load profile:", e);
+      }
+    }
+
+    async function loadProfileDraft() {
+      try {
+        const [draftRes, stateRes] = await Promise.all([fetch("/api/profile/draft"), fetch("/api/profile/status")]);
+        if (stateRes.ok) profileReviewState = await stateRes.json();
+        const panel = document.getElementById("profileDraftPanel");
+        if (!draftRes.ok) {
+          panel.classList.add("hidden");
+          return;
+        }
+        profileDraftBundle = await draftRes.json();
+        renderProfileDraft();
+      } catch (e) {
+        document.getElementById("profileDraftStatus").innerText = "Could not load the local profile draft: " + e.message;
+      }
+    }
+
+    function renderProfileDraft() {
+      const p = profileDraftBundle.profile;
+      const esc = value => escapeHtml(value == null ? "Not provided" : String(value));
+      const card = (title, rows) => `<div class="rounded-xl bg-slate-950/70 border border-slate-800 p-4"><h3 class="font-semibold text-slate-100 mb-2">${esc(title)}</h3><div class="space-y-1 text-slate-300">${rows.map(row => `<p>${row}</p>`).join("")}</div></div>`;
+      const contact = p.personal_info;
+      const experience = (p.experience || []).map(x => `<p><b>${esc(x.title)}</b> · ${esc(x.company)} · ${esc(x.start_date)}–${esc(x.end_date)}<br>${(x.highlights || []).map(esc).join("; ")}</p>`).join("");
+      const education = (p.education || []).map(x => `<p>${esc(x.degree)} ${esc(x.field_of_study)} · ${esc(x.institution)} · ${esc(x.graduation_year)}</p>`).join("");
+      const projects = (p.projects || []).map(x => `<p><b>${esc(x.name)}</b> · ${esc(x.description)}</p>`).join("");
+      document.getElementById("profileDraftContent").innerHTML = [
+        card("Contact", [`${esc(contact.full_name)} · ${esc(contact.location)}`, esc(contact.email), esc(contact.phone), esc(contact.links.github), esc(contact.links.linkedin)]),
+        card("Education", [education]),
+        card("Experience", [experience]),
+        card("Projects & achievements", [projects, ...(p.achievements || []).map(esc)]),
+        card("Skills", [(p.core_skills || []).map(esc).join(", "), (p.secondary_skills || []).map(esc).join(", ")]),
+        card("Screening answers", [`Work authorization: ${esc(p.screening_answers.work_authorization)}`, `Sponsorship: ${esc(p.screening_answers.requires_sponsorship)}`, `Notice period: ${esc(p.screening_answers.notice_period_weeks)} weeks`, `Preferred locations: ${esc((p.screening_answers.preferred_locations || []).join(", "))}`])
+      ].join("");
+      document.getElementById("profileDraftNotes").innerHTML = `<p class="font-semibold">Please resolve or preserve these notes:</p>${(profileDraftBundle.review_notes || []).map(note => `<p>• ${esc(note)}</p>`).join("")}<p class="text-xs text-slate-400 pt-2">Source PDFs: ${(profileDraftBundle.source_documents || []).map(esc).join(", ")}. Stored in this local app workspace.</p>`;
+      document.getElementById("profileDraftStatus").innerText = profileReviewState.needs_review ? "The saved profile currently contains conflicting information. This imported draft has not replaced it." : "Draft loaded from the supplied resume and cover letter.";
+    }
+
+    function setDraftReviewEnabled() {
+      document.getElementById("loadDraftButton").disabled = !document.getElementById("profileDraftReviewed").checked;
+    }
+
+    function useImportedProfileDraft() {
+      if (!profileDraftBundle || !document.getElementById("profileDraftReviewed").checked) return;
+      currentProfile = structuredClone(profileDraftBundle.profile);
+      renderProfileForm(currentProfile);
+      document.getElementById("uploadStatusMsg").innerText = "Draft loaded in the editor. Check the fields, answer screening questions accurately, then choose Save Candidate Truth Store to activate it.";
+      document.getElementById("uploadStatusMsg").classList.remove("hidden");
+      document.getElementById("profileDraftStatus").innerText = "Loaded into the editor only. The active profile changes after you save it.";
+    }
+
+    function renderProfileForm(p) {
+      document.getElementById("headerCandidateName").innerText = p.personal_info.full_name || "Candidate";
+      document.getElementById("headerCandidateBadge").classList.remove("hidden");
+
+      document.getElementById("profileFullName").value = p.personal_info.full_name || "";
+      document.getElementById("profileEmail").value = p.personal_info.email || "";
+      document.getElementById("profilePhone").value = p.personal_info.phone || "";
+      document.getElementById("profileLocation").value = p.personal_info.location || "";
+      document.getElementById("profileGithub").value = p.personal_info.links.github || "";
+      document.getElementById("profileLinkedin").value = p.personal_info.links.linkedin || "";
+      
+      document.getElementById("profileSummary").value = p.summary || "";
+      document.getElementById("profileCoreSkills").value = (p.core_skills || []).join(", ");
+      
+      document.getElementById("profileWorkAuth").value = p.screening_answers.work_authorization || "";
+      document.getElementById("profileNoticePeriod").value = p.screening_answers.notice_period_weeks ?? "";
+    }
+
+    async function saveProfile() {
+      if (!currentProfile) return;
+      currentProfile.personal_info.full_name = document.getElementById("profileFullName").value;
+      currentProfile.personal_info.email = document.getElementById("profileEmail").value;
+      currentProfile.personal_info.phone = document.getElementById("profilePhone").value;
+      currentProfile.personal_info.location = document.getElementById("profileLocation").value;
+      currentProfile.personal_info.links.github = document.getElementById("profileGithub").value;
+      currentProfile.personal_info.links.linkedin = document.getElementById("profileLinkedin").value;
+
+      currentProfile.summary = document.getElementById("profileSummary").value;
+      currentProfile.core_skills = document.getElementById("profileCoreSkills").value.split(",").map(s => s.trim()).filter(Boolean);
+
+      currentProfile.screening_answers.work_authorization = document.getElementById("profileWorkAuth").value;
+      const notice = document.getElementById("profileNoticePeriod").value;
+      currentProfile.screening_answers.notice_period_weeks = notice === "" ? null : parseInt(notice, 10);
+
+      try {
+        const res = await fetch("/api/profile", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(currentProfile)
+        });
+        if (res.ok) {
+          alert("Candidate Profile Truth Store saved successfully!");
+          document.getElementById("headerCandidateName").innerText = currentProfile.personal_info.full_name;
+          await loadProfileDraft();
+        } else {
+          const data = await res.json();
+          alert("Profile was not saved: " + (data.detail || res.statusText));
+        }
+      } catch (e) {
+        alert("Error saving profile: " + e.message);
+      }
+    }
+
+    // PDF Upload Handler
+    async function handlePdfUpload(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+
+      const formData = new FormData();
+      formData.append("file", file);
+
+      const statusEl = document.getElementById("uploadStatusMsg");
+      statusEl.innerText = `Extracting truth from '${file.name}'...`;
+      statusEl.classList.remove("hidden");
+
+      try {
+        const res = await fetch("/api/profile/upload-pdf", {
+          method: "POST",
+          body: formData
+        });
+        const data = await res.json();
+        if (res.ok) {
+          statusEl.innerText = `Resume saved for application uploads (${data.extracted_chars} text characters). Verified profile left unchanged.`;
+        } else {
+          statusEl.innerText = "Failed: " + data.detail;
+        }
+      } catch (err) {
+        statusEl.innerText = "Upload error: " + err.message;
+      }
+    }
+
+    // Job Search & Aggregation
+    async function executeJobSearch() {
+      const query = document.getElementById("searchQuery").value;
+      const location = document.getElementById("searchLocation").value;
+      const country_indeed = document.getElementById("searchIndeedCountry").value;
+      const limit = parseInt(document.getElementById("searchLimit").value) || 10;
+      const remote = document.getElementById("searchRemoteOnly").checked;
+      const mock = document.getElementById("searchFastMock").checked;
+
+      const btn = document.getElementById("searchSubmitBtn");
+      btn.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i> Scraping...`;
+      btn.disabled = true;
+
+      try {
+        const res = await fetch("/api/search", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ query, location, country_indeed, limit, remote, mock })
+        });
+        const data = await res.json();
+        if (res.ok) {
+          allJobs = data.jobs || [];
+          if (!data.jobs?.length && !mock) {
+            appendConsoleLog("No live postings returned. No demo jobs were mixed into these results.", "warning");
+          }
+          renderJobsTable(allJobs);
+        }
+      } catch (e) {
+        alert("Search failed: " + e.message);
+      } finally {
+        btn.innerHTML = `<i data-lucide="search" class="w-4 h-4"></i> Search Jobs`;
+        btn.disabled = false;
+        lucide.createIcons();
+      }
+    }
+
+    async function fetchJobs() {
+      try {
+        const res = await fetch("/api/jobs");
+        if (res.ok) {
+          const data = await res.json();
+          allJobs = data.jobs || [];
+          renderJobsTable(allJobs);
+        }
+      } catch (e) {
+        console.error("Fetch jobs error:", e);
+      }
+    }
+
+    function renderJobsTable(jobs) {
+      const tbody = document.getElementById("jobsTableBody");
+      document.getElementById("jobsCountBadge").innerText = `${jobs.length} Jobs`;
+      tbody.innerHTML = "";
+
+      if (!jobs || jobs.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" class="p-8 text-center text-slate-500 text-sm">No jobs found matching your filters.</td></tr>`;
+        return;
+      }
+
+      jobs.forEach(j => {
+        const ev = j.evaluation || { match_score: 50, matched_skills: [], missing_skills: [], recommendation: "REVIEW" };
+        const score = ev.match_score || 0;
+        const scoreColor = score >= 75 ? "text-emerald-400 bg-emerald-500/10 border-emerald-500/20" : (score >= 50 ? "text-amber-400 bg-amber-500/10 border-amber-500/20" : "text-red-400 bg-red-500/10 border-red-500/20");
+        const isChecked = selectedJobIds.has(j.id) ? "checked" : "";
+
+        const tr = document.createElement("tr");
+        tr.className = "hover:bg-slate-900/40 transition";
+        const jobLink = safeJobUrl(j.job_url);
+        tr.innerHTML = `
+          <td class="p-4">
+            <input type="checkbox" value="${j.id}" onchange="toggleJobSelection('${j.id}')" ${isChecked} ${j.is_sample ? "disabled" : ""} title="${j.is_sample ? "Demo listings cannot be applied to" : "Select job"}" class="rounded bg-slate-950 border-slate-800 text-emerald-500 focus:ring-0" />
+          </td>
+          <td class="p-4">
+            <div class="font-semibold text-white">${escapeHtml(j.title)} ${j.is_sample ? '<span class="text-[10px] text-amber-400">DEMO</span>' : ''}</div>
+            <div class="text-xs text-slate-400">${escapeHtml(j.company)}</div>
+          </td>
+          <td class="p-4 text-xs text-slate-300">
+            ${escapeHtml(j.location || "Remote")}
+          </td>
+          <td class="p-4">
+            <span class="text-xs font-bold px-2 py-0.5 rounded-full border ${scoreColor}">${score.toFixed(1)}%</span>
+          </td>
+          <td class="p-4 text-xs">
+            <div class="text-emerald-400">Matched: ${escapeHtml((ev.matched_skills || []).slice(0, 3).join(", ") || "General alignment")}</div>
+            <div class="text-slate-500">Gaps: ${escapeHtml((ev.missing_skills || []).slice(0, 2).join(", ") || "None")}</div>
+          </td>
+          <td class="p-4 text-right space-x-2">
+            <button onclick="previewTailoredPackage('${j.id}')" class="text-xs bg-slate-800 hover:bg-slate-700 text-slate-200 px-2.5 py-1.5 rounded-lg border border-slate-700 transition" title="View Tailored Cover Letter">
+              <i data-lucide="file-text" class="w-3.5 h-3.5 inline"></i> Tailor
+            </button>
+            ${jobLink ? `<a href="${jobLink}" target="_blank" rel="noopener noreferrer" class="text-xs bg-emerald-600/10 hover:bg-emerald-600/20 text-emerald-400 px-2.5 py-1.5 rounded-lg border border-emerald-500/20 transition inline-flex items-center gap-1" title="Open Job Application Link">` : `<span class="text-xs text-slate-500">No safe link</span>`}
+              <i data-lucide="external-link" class="w-3.5 h-3.5"></i> Link
+            ${jobLink ? `</a>` : `</span>`}
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+      lucide.createIcons();
+      updateSelectedBadges();
+    }
+
+    function toggleJobSelection(jobId) {
+      if (selectedJobIds.has(jobId)) {
+        selectedJobIds.delete(jobId);
+      } else {
+        selectedJobIds.add(jobId);
+      }
+      updateSelectedBadges();
+      renderQueueList();
+    }
+
+    function toggleSelectAllJobs() {
+      const applicableJobs = allJobs.filter(j => !j.is_sample);
+      if (selectedJobIds.size === applicableJobs.length) {
+        selectedJobIds.clear();
+      } else {
+        applicableJobs.forEach(j => selectedJobIds.add(j.id));
+      }
+      renderJobsTable(allJobs);
+      renderQueueList();
+    }
+
+    function updateSelectedBadges() {
+      const count = selectedJobIds.size;
+      const countBadge = document.getElementById("selectedJobsCountBadge");
+      const btnSelectedCount = document.getElementById("btnSelectedCount");
+      btnSelectedCount.innerText = count;
+
+      if (count > 0) {
+        countBadge.innerText = count;
+        countBadge.classList.remove("hidden");
+      } else {
+        countBadge.classList.add("hidden");
+      }
+    }
+
+    function filterJobsByScore(minScore) {
+      document.getElementById("minScoreDisplay").innerText = minScore + "%";
+      const filtered = allJobs.filter(j => (j.evaluation?.match_score || 0) >= minScore);
+      renderJobsTable(filtered);
+    }
+
+    function proceedToApplyTab() {
+      if (selectedJobIds.size === 0) {
+        alert("Please select at least 1 job from the table before proceeding to auto-apply.");
+        return;
+      }
+      renderQueueList();
+      switchTab('applier');
+    }
+
+    function renderQueueList() {
+      const list = document.getElementById("applicationQueueList");
+      const count = selectedJobIds.size;
+      document.getElementById("queueCountBadge").innerText = `${count} queued`;
+      list.innerHTML = "";
+
+      if (count === 0) {
+        list.innerHTML = `<div class="text-xs text-slate-500 text-center py-6">No jobs selected yet. Go to Search tab.</div>`;
+        return;
+      }
+
+      selectedJobIds.forEach(jid => {
+        const job = allJobs.find(j => j.id === jid) || { title: "Target Role", company: "Company", id: jid };
+        const div = document.createElement("div");
+        div.id = `queueItem-${jid}`;
+        div.className = "p-3 bg-slate-950 border border-slate-800 rounded-xl flex items-center justify-between";
+        div.innerHTML = `
+          <div>
+            <div class="text-xs font-semibold text-slate-200">${escapeHtml(job.title)}</div>
+            <div class="text-[11px] text-slate-400">${escapeHtml(job.company)}</div>
+          </div>
+          <span id="queueItemStatus-${jid}" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-800 text-slate-400">PENDING</span>
+        `;
+        list.appendChild(div);
+      });
+    }
+
+    function updateQueueItemStatus(jobId, status) {
+      const badge = document.getElementById(`queueItemStatus-${jobId}`);
+      if (badge) {
+        badge.innerText = status;
+        badge.className = status.includes("APPLIED") || status.includes("SUCCESS") 
+          ? "text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20"
+          : "text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-400 border border-amber-500/20";
+      }
+    }
+
+    // Start Batch Apply via WebSocket
+    function startAutoApplyBatch() {
+      if (selectedJobIds.size === 0) {
+        alert("Please select one or more jobs to apply.");
+        return;
+      }
+      if (!ws || ws.readyState !== WebSocket.OPEN) {
+        alert("Connecting to application server... please wait 2 seconds.");
+        initWebSocket();
+        return;
+      }
+
+      appendConsoleLog(`Initiating automated application sequence for ${selectedJobIds.size} jobs...`, "info");
+      ws.send(JSON.stringify({
+        type: "START_APPLY",
+        job_ids: Array.from(selectedJobIds)
+      }));
+    }
+
+    // Preview Tailored Package
+    async function previewTailoredPackage(jobId) {
+      try {
+        const res = await fetch("/api/tailor", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ job_id: jobId })
+        });
+        const data = await res.json();
+        if (res.ok) {
+          document.getElementById("tailorModalTitle").innerText = `${data.job.title} @ ${data.job.company}`;
+          document.getElementById("tailorModalSubtitle").innerText = `Match Score: ${data.evaluation.match_score}% • Grounded Truth`;
+          document.getElementById("tailorModalHighlights").innerText = data.highlights;
+          document.getElementById("tailorModalCoverLetter").innerText = data.cover_letter;
+          document.getElementById("tailorPreviewModal").classList.remove("hidden");
+        }
+      } catch (e) {
+        alert("Error loading tailored materials: " + e.message);
+      }
+    }
+
+    function closeTailorModal() {
+      document.getElementById("tailorPreviewModal").classList.add("hidden");
+    }
+
+    function escapeHtml(str) {
+      if (!str) return "";
+      return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    }
+
+    function safeJobUrl(value) {
+      try {
+        const parsed = new URL(value);
+        return ["http:", "https:"].includes(parsed.protocol) ? parsed.href : "";
+      } catch (_) {
+        return "";
+      }
+    }
+  </script>
+</body>
+</html>
